@@ -1,0 +1,36 @@
+{
+  "name": "sistem-pakar-printer-sqlite",
+  "version": "4.0.0",
+  "description": "Aplikasi desktop sistem pakar identifikasi kerusakan printer dengan database SQLite lokal, nama pengguna, riwayat konsultasi, dan filter tanggal.",
+  "main": "src/main.js",
+  "author": "Sistem Pakar Printer",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win"
+  },
+  "dependencies": {
+    "sql.js": "^1.10.3"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.sistempakar.printer.sqlite",
+    "productName": "Sistem Pakar Printer SQLite",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "sqlite/**/*",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/sql.js/dist/sql-wasm.wasm"
+    ],
+    "win": {
+      "target": "nsis"
+    }
+  }
+}

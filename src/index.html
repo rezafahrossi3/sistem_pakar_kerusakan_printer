@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistem Pakar Printer SQLite</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: #1f2d3a;
+      background: #eef3f7;
+    }
+    header {
+      padding: 20px 28px;
+      background: #0c6f86;
+      color: white;
+    }
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+    }
+    header p {
+      margin: 0;
+      opacity: .9;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      min-height: calc(100vh - 86px);
+    }
+    nav {
+      padding: 18px;
+      background: #12323d;
+    }
+    nav button {
+      display: block;
+      width: 100%;
+      margin-bottom: 8px;
+      padding: 12px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: white;
+      text-align: left;
+      cursor: pointer;
+      font-size: 15px;
+    }
+    nav button.active,
+    nav button:hover {
+      background: #0c6f86;
+    }
+    main {
+      padding: 24px;
+      overflow: auto;
+    }
+    section {
+      display: none;
+    }
+    section.active {
+      display: block;
+    }
+    h2 {
+      margin: 0 0 16px;
+      color: #12323d;
+    }
+    .panel, .result, .question {
+      padding: 18px;
+      border: 1px solid #d5e0e7;
+      border-radius: 8px;
+      background: white;
+      margin-bottom: 18px;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .card {
+      padding: 18px;
+      border-radius: 8px;
+      background: white;
+      border: 1px solid #d5e0e7;
+    }
+    .card b {
+      display: block;
+      font-size: 32px;
+      color: #0c6f86;
+    }
+    .form {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .form textarea {
+      grid-column: 1 / -1;
+      min-height: 76px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #b9c8d2;
+      border-radius: 6px;
+      font: inherit;
+    }
+    button.primary, button.secondary, button.danger {
+      padding: 10px 14px;
+      border: 0;
+      border-radius: 6px;
+      color: white;
+      cursor: pointer;
+      font: inherit;
+      margin: 3px 3px 3px 0;
+    }
+    button.primary { background: #0c6f86; }
+    button.secondary { background: #5b6b76; }
+    button.danger { background: #b83636; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      margin-top: 12px;
+    }
+    th, td {
+      border: 1px solid #d5e0e7;
+      padding: 9px;
+      vertical-align: top;
+      font-size: 14px;
+    }
+    th {
+      background: #e6f1f5;
+      color: #12323d;
+      text-align: left;
+    }
+    .muted { color: #667985; }
+    .status {
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: #e6f1f5;
+      margin-bottom: 14px;
+    }
+
+
+    .consult-rule {
+      margin: 12px 0 14px;
+      padding: 12px 14px;
+      border: 1px solid #d5e0e7;
+      border-left: 4px solid #0c6f86;
+      border-radius: 6px;
+      background: #f7fbfd;
+    }
+    .consult-rule b { color: #12323d; }
+    .consult-rule ul { margin: 8px 0 0 18px; padding: 0; }
+    .consult-rule li { margin: 4px 0; }
+    .consult-rule .rule-line {
+      margin-top: 8px;
+      color: #5b6b76;
+      font-size: 14px;
+    }
+    .mini-danger {
+      float: right;
+      margin-left: 10px;
+      padding: 5px 8px;
+      border: 0;
+      border-radius: 5px;
+      background: #b83636;
+      color: white;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .rule-info {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 6px;
+      background: #f4fafc;
+      border: 1px solid #d5e0e7;
+    }
+    .rule-folder {
+      margin: 10px 0;
+      border: 1px solid #d5e0e7;
+      border-radius: 8px;
+      background: white;
+      overflow: hidden;
+    }
+    .rule-folder summary {
+      padding: 12px 14px;
+      cursor: pointer;
+      background: #e6f1f5;
+      color: #12323d;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+    }
+    .rule-folder summary::-webkit-details-marker { display: none; }
+    .rule-folder summary::before {
+      content: '📁';
+      margin-right: 8px;
+    }
+    .rule-folder[open] summary::before { content: '📂'; }
+    .rule-count {
+      font-size: 12px;
+      color: #0c6f86;
+      background: white;
+      border: 1px solid #b9c8d2;
+      padding: 4px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .rule-body {
+      padding: 14px;
+      background: #fff;
+    }
+    .rule-tree {
+      margin: 10px 0;
+      padding-left: 0;
+    }
+    .rule-node {
+      position: relative;
+      margin: 0 0 10px 18px;
+      padding: 10px 12px;
+      border-left: 4px solid #0c6f86;
+      border-radius: 6px;
+      background: #f7fbfd;
+    }
+    .rule-node.and { border-left-color: #5b6b76; }
+    .rule-node.then { border-left-color: #188038; background: #f3fbf5; }
+    .rule-node small {
+      display: block;
+      margin-top: 4px;
+      color: #667985;
+    }
+    .rule-empty {
+      padding: 12px;
+      color: #667985;
+      background: #fff8e1;
+      border: 1px solid #f0df9f;
+      border-radius: 6px;
+    }
+    .method-box {
+      padding: 14px 16px;
+      border-left: 4px solid #0c6f86;
+      border-radius: 6px;
+      background: #f4fafc;
+      margin-top: 12px;
+    }
+    .question h3 {
+      margin-top: 0;
+    }
+    .consult-start {
+      margin-bottom: 16px;
+      padding: 14px;
+      border: 1px solid #d5e0e7;
+      border-radius: 8px;
+      background: #f7fbfd;
+    }
+    .consult-start label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: bold;
+      color: #12323d;
+    }
+    .consult-start .inline-form {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+    .consult-name-tag {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: #e6f1f5;
+      color: #12323d;
+      font-size: 14px;
+    }
+
+    .question #qCode {
+      margin: 14px 0 12px;
+    }
+    .question #qText {
+      margin: 0 0 18px;
+      font-size: 20px;
+      color: #0f2230;
+    }
+    .question #qHint.status {
+      margin: 0 0 4px;
+      border-radius: 6px 6px 0 0;
+      background: #e6f1f5;
+    }
+    .question .status {
+      margin-top: 12px;
+      margin-bottom: 0;
+    }
+    .result strong {
+      color: #0c6f86;
+    }
+
+    .history-filter {
+      display: grid;
+      grid-template-columns: repeat(4, auto) minmax(180px, 260px);
+      gap: 8px;
+      align-items: center;
+      justify-content: start;
+      margin-top: 12px;
+    }
+    .history-filter label {
+      font-weight: bold;
+      color: #12323d;
+      white-space: nowrap;
+    }
+    button.secondary.history-active {
+      background: #0c6f86;
+    }
+    #historyFilterInfo {
+      margin: 10px 0 0;
+    }
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; }
+      .cards, .form, .history-filter { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Sistem Pakar Identifikasi Kerusakan Printer</h1>
+  </header>
+
+  <div class="layout">
+    <nav>
+      <button class="active" onclick="showPage('dashboard', this)">Dashboard</button>
+      <button onclick="showPage('diagnosa', this)">Diagnosa</button>
+      <button onclick="showPage('gejala', this)">Gejala</button>
+      <button onclick="showPage('relasi', this)">Relasi</button>
+      <button onclick="showPage('konsultasi', this)">Konsultasi</button>
+      <button onclick="showPage('hasil', this)">Hasil Analisa</button>
+      <button onclick="showPage('riwayat', this)">Riwayat Konsultasi</button>
+    </nav>
+
+    <main>
+      <section id="dashboard" class="active">
+        <h2>Dashboard</h2>
+        <div class="cards">
+          <div class="card"><b id="countDiagnosa">0</b><span>Diagnosa</span></div>
+          <div class="card"><b id="countGejala">0</b><span>Gejala</span></div>
+          <div class="card"><b id="countRelasi">0</b><span>Relasi</span></div>
+          <div class="card"><b id="countHistory">0</b><span>Riwayat</span></div>
+        </div>
+        <div class="panel">
+          <p><b>Cara pakai:</b> isi Diagnosa, isi Gejala, lalu hubungkan keduanya di Relasi. Setelah itu buka Konsultasi untuk menjawab pertanyaan.</p>
+          <div class="method-box">
+            <p><b>Metode sistem:</b> Forward Chaining dengan alur Decision Tree dan aturan IF-THEN. Data relasi ditampilkan sebagai folder rule per diagnosa agar jalur keputusan terlihat jelas.</p>
+            <p class="muted">Referensi utama: Rosmawati Tamin, "Sistem Pakar untuk Diagnosa Kerusakan Pada Printer Menggunakan Metode Forward Chaining", Jurnal Ilmiah Ilmu Komputer, Vol. 1 No. 1, 2015.</p>
+          </div>
+          <p id="databaseStatus" class="muted">Database: memuat status penyimpanan...</p>
+          <button class="secondary" type="button" onclick="showDatabaseLocation()">Lihat Lokasi Database SQLite</button>
+        </div>
+      </section>
+
+      <section id="diagnosa">
+        <h2>Data Diagnosa</h2>
+        <div class="panel">
+          <form class="form" onsubmit="saveDiagnosa(event)">
+            <input id="dKode" placeholder="Kode: P001" required>
+            <input id="dNama" placeholder="Nama diagnosa" required>
+            <textarea id="dSolusi" placeholder="Solusi / penanganan" required></textarea>
+            <button class="primary">Simpan Diagnosa</button>
+            <button class="secondary" type="button" onclick="clearDiagnosaForm()">Kosongkan</button>
+          </form>
+        </div>
+        <table>
+          <thead><tr><th>Kode</th><th>Diagnosa</th><th>Solusi</th><th>Aksi</th></tr></thead>
+          <tbody id="diagnosaRows"></tbody>
+        </table>
+      </section>
+
+      <section id="gejala">
+        <h2>Data Gejala</h2>
+        <div class="panel">
+          <form class="form" onsubmit="saveGejala(event)">
+            <input id="gKode" placeholder="Kode: G001" required>
+            <input id="gNama" placeholder="Nama gejala" required>
+            <textarea id="gKet" placeholder="Keterangan gejala"></textarea>
+            <button class="primary">Simpan Gejala</button>
+            <button class="secondary" type="button" onclick="clearGejalaForm()">Kosongkan</button>
+          </form>
+        </div>
+        <table>
+          <thead><tr><th>Kode</th><th>Gejala</th><th>Keterangan</th><th>Aksi</th></tr></thead>
+          <tbody id="gejalaRows"></tbody>
+        </table>
+      </section>
+
+      <section id="relasi">
+        <h2>Data Relasi</h2>
+        <div class="panel">
+          <form class="form" onsubmit="saveRelasi(event)">
+            <select id="rDiagnosa" required></select>
+            <select id="rGejala" required></select>
+            <input id="rCf" type="number" min="0" max="1" step="0.1" placeholder="Nilai CF 0 - 1" required>
+            <button class="primary">Simpan Relasi</button>
+            <span class="muted">CF: 0.9 kuat, 0.6 sedang, 0.4 lemah.</span>
+          </form>
+        </div>
+        <div class="panel">
+          <h3>Rule Decision Tree per Diagnosa</h3>
+          <p class="muted">Bagian ini membaca data relasi lalu mengubahnya menjadi folder aturan IF-THEN. Tabel relasi biasa dihapus agar tampilan lebih fokus pada rule decision tree per diagnosa/akar masalah.</p>
+          <div id="ruleFolders"></div>
+        </div>
+      </section>
+
+      <section id="konsultasi">
+        <h2>Konsultasi</h2>
+        <div class="question">
+          <div id="consultStartBox" class="consult-start">
+            <label for="consultUserName">Nama Pengguna / Pelanggan</label>
+            <div class="inline-form">
+              <input id="consultUserName" type="text" placeholder="Contoh: Andi / Pelanggan 01" autocomplete="off" onkeydown="if(event.key === 'Enter') startConsult()">
+              <button class="primary" type="button" onclick="startConsult()">Mulai Konsultasi</button>
+            </div>
+            <p class="muted">Nama ini akan tersimpan bersama waktu dan hasil diagnosa pada Riwayat Konsultasi.</p>
+          </div>
+
+          <div id="consultQuestionBox" style="display:none">
+            <div id="consultNameTag" class="consult-name-tag"></div>
+            <p id="qCode" class="muted"></p>
+            <h3 id="qText">Memuat pertanyaan...</h3>
+            <p id="qHint" class="status">Sistem memilih pertanyaan berdasarkan jalur gejala yang paling relevan.</p>
+            <div id="qRulePath" class="consult-rule" style="display:none"></div>
+            <button id="yesBtn" class="primary" onclick="answer(true)">Ya</button>
+            <button id="noBtn" class="secondary" onclick="answer(false)">Tidak</button>
+            <button id="finishBtn" class="primary" onclick="manualFinishConsult()">Lihat Hasil</button>
+            <button class="danger" onclick="resetConsult()">Mulai Ulang</button>
+          </div>
+        </div>
+        <table>
+          <thead><tr><th>No</th><th>Gejala</th><th>Jawaban</th></tr></thead>
+          <tbody id="answerRows"></tbody>
+        </table>
+      </section>
+
+      <section id="hasil">
+        <h2>Hasil Analisa</h2>
+        <div id="resultBox" class="result">Belum ada hasil. Silakan lakukan konsultasi.</div>
+      </section>
+
+      <section id="riwayat">
+        <h2>Riwayat Konsultasi</h2>
+        <div class="panel">
+          <p>Riwayat konsultasi otomatis tersimpan setelah proses konsultasi selesai. Nama pengguna dan waktu konsultasi akan tercatat pada tabel.</p>
+          <div class="history-filter">
+            <button id="historyAllBtn" class="secondary history-active" type="button" onclick="setHistoryFilter('all')">Semua</button>
+            <button id="historyTodayBtn" class="secondary" type="button" onclick="setHistoryFilter('today')">Hari Ini</button>
+            <button id="history7DaysBtn" class="secondary" type="button" onclick="setHistoryFilter('7days')">7 Hari Terakhir</button>
+            <label for="historyDateInput">Pilih Tanggal</label>
+            <input id="historyDateInput" type="date" onchange="setHistoryDate(this.value)">
+          </div>
+          <p id="historyFilterInfo" class="muted">Menampilkan semua riwayat konsultasi.</p>
+        </div>
+        <table>
+          <thead><tr><th>No</th><th>Nama</th><th>Tanggal / Waktu</th><th>Diagnosa Utama</th><th>Persentase</th><th>Gejala Ya</th><th>Aksi</th></tr></thead>
+          <tbody id="historyRows"></tbody>
+        </table>
+        <div id="historyDetailBox" class="result">Pilih tombol Lihat Detail untuk melihat hasil konsultasi sebelumnya.</div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const storageKey = 'sistem_pakar_printer_sqlite_riwayat_v1';
+    const hasSQLiteDatabase = Boolean(window.printerDB && window.desktopApp && window.desktopApp.database);
+    let app = defaultData();
+    let currentQuestion = null;
+    let answers = [];
+    let lastResult = [];
+    let activeDiagnosisKode = null;
+    let currentUserName = '';
+    let consultationStarted = false;
+    let consultationFinished = false;
+    let historyFilterMode = 'all';
+    let historyFilterDate = '';
+    let lastDatabaseError = '';
+    const rootQuestionOrder = ['G001', 'G003', 'G008', 'G009', 'G005', 'G004', 'G014', 'G018', 'G013', 'G017'];
+
+    function defaultData() {
+      return {
+        diagnosa: [
+          ['P001', 'Cartridge atau toner bermasalah', 'Pasang ulang cartridge/toner, bersihkan chip, cek tinta/toner, lalu ganti jika masih error.'],
+          ['P002', 'Paper jam atau jalur kertas tersumbat', 'Matikan printer, cabut listrik, keluarkan kertas pelan-pelan, bersihkan sisa kertas.'],
+          ['P003', 'Print head tersumbat', 'Jalankan nozzle check dan head cleaning, cek tinta, bersihkan print head jika perlu.'],
+          ['P004', 'Roller penarik kertas aus atau kotor', 'Bersihkan roller, rapikan kertas, ganti roller jika kertas tetap tidak tertarik.'],
+          ['P005', 'Driver atau print spooler bermasalah', 'Hapus antrean cetak, restart printer/komputer, instal ulang driver resmi.'],
+          ['P006', 'Koneksi USB atau Wi-Fi bermasalah', 'Cek kabel USB, port, jaringan Wi-Fi, IP printer, dan hubungkan ulang printer.'],
+          ['P007', 'Power supply atau kabel power bermasalah', 'Cek stopkontak, kabel power, adaptor, dan bawa ke teknisi jika printer tetap mati.'],
+          ['P008', 'Fuser printer laser bermasalah', 'Gunakan kertas sesuai, hentikan pemakaian jika panas berlebih, periksa fuser ke teknisi.']
+        ].map(([kode, nama, solusi]) => ({ kode, nama, solusi })),
+        gejala: [
+          ['G001', 'Printer tidak menyala', 'Printer tidak merespon saat tombol power ditekan.'],
+          ['G002', 'Lampu indikator berkedip', 'Lampu printer berkedip sebagai tanda error.'],
+          ['G003', 'Pesan cartridge atau toner error', 'Cartridge/toner tidak terbaca.'],
+          ['G004', 'Printer tidak mencetak', 'Perintah cetak masuk tetapi tidak keluar hasil.'],
+          ['G005', 'Hasil cetak bergaris', 'Hasil print tampak garis atau putus-putus.'],
+          ['G006', 'Warna tidak keluar lengkap', 'Salah satu warna tidak muncul.'],
+          ['G007', 'Hasil cetak kosong', 'Kertas keluar tetapi tidak ada tulisan/gambar.'],
+          ['G008', 'Kertas macet', 'Kertas tersangkut di dalam printer.'],
+          ['G009', 'Kertas tidak tertarik', 'Printer berbunyi tetapi kertas tidak masuk.'],
+          ['G010', 'Kertas masuk miring', 'Kertas tertarik tidak lurus.'],
+          ['G011', 'Printer menarik banyak kertas', 'Beberapa lembar kertas tertarik sekaligus.'],
+          ['G012', 'Dokumen menumpuk di antrean', 'Print queue tidak berjalan.'],
+          ['G013', 'Printer berstatus offline', 'Komputer membaca printer offline.'],
+          ['G014', 'Printer tidak terdeteksi', 'Printer tidak muncul di daftar perangkat.'],
+          ['G015', 'Wi-Fi printer sering putus', 'Koneksi printer jaringan tidak stabil.'],
+          ['G016', 'Bisa fotokopi tapi tidak bisa print', 'Mesin normal, tetapi tidak bisa cetak dari komputer.'],
+          ['G017', 'Hasil cetak pudar', 'Tulisan atau gambar tampak tipis.'],
+          ['G018', 'Toner mudah luntur', 'Hasil cetak laser mudah terhapus saat digosok.'],
+          ['G019', 'Printer terlalu panas', 'Printer terasa panas tidak normal.'],
+          ['G020', 'Muncul bunyi kasar', 'Ada suara kasar saat printer menarik kertas.']
+        ].map(([kode, nama, keterangan]) => ({ kode, nama, keterangan })),
+        relasi: [
+          ['P001','G003',.9], ['P001','G004',.6], ['P001','G017',.7], ['P001','G002',.5],
+          ['P002','G008',.9], ['P002','G010',.6], ['P002','G020',.5],
+          ['P003','G005',.8], ['P003','G006',.9], ['P003','G007',.8], ['P003','G017',.6],
+          ['P004','G009',.9], ['P004','G010',.8], ['P004','G011',.7], ['P004','G020',.5],
+          ['P005','G004',.6], ['P005','G012',.9], ['P005','G013',.7], ['P005','G016',.8],
+          ['P006','G013',.7], ['P006','G014',.9], ['P006','G015',.9], ['P006','G016',.7],
+          ['P007','G001',.9], ['P007','G002',.4], ['P007','G019',.6],
+          ['P008','G017',.5], ['P008','G018',.9], ['P008','G019',.8]
+        ].map(([kode_diagnosa, kode_gejala, cf], i) => ({ id: Date.now() + i, kode_diagnosa, kode_gejala, cf })),
+        history: []
+      };
+    }
+
+    async function initApp() {
+      app = await loadData();
+      normalizeClientData();
+      render();
+    }
+
+    function normalizeClientData() {
+      app.diagnosa = Array.isArray(app.diagnosa) ? app.diagnosa : [];
+      app.gejala = Array.isArray(app.gejala) ? app.gejala : [];
+      app.relasi = Array.isArray(app.relasi) ? app.relasi : [];
+      app.history = Array.isArray(app.history) ? app.history : [];
+    }
+
+    async function loadData() {
+      if (hasSQLiteDatabase) {
+        try {
+          const response = await window.printerDB.getAllData();
+          if (response && response.ok && response.data) {
+            lastDatabaseError = '';
+            return response.data;
+          }
+          console.error('Gagal membaca SQLite:', response && response.error);
+          showDatabaseError(response && response.error);
+        } catch (error) {
+          console.error('Gagal membaca SQLite:', error);
+          showDatabaseError(error.message);
+        }
+      }
+
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return defaultData();
+      try { return JSON.parse(raw); } catch { return defaultData(); }
+    }
+
+    async function saveData() {
+      normalizeClientData();
+      if (hasSQLiteDatabase) {
+        try {
+          const response = await window.printerDB.saveAllData(app);
+          if (!response || !response.ok) {
+            console.error('Gagal menyimpan SQLite:', response && response.error);
+            showDatabaseError(response && response.error);
+            localStorage.setItem(storageKey, JSON.stringify(app));
+            return { ok: false, fallback: true, error: response && response.error };
+          }
+          lastDatabaseError = '';
+          return response;
+        } catch (error) {
+          console.error('Gagal menyimpan SQLite:', error);
+          showDatabaseError(error.message);
+        }
+      }
+      localStorage.setItem(storageKey, JSON.stringify(app));
+      return { ok: true, fallback: true };
+    }
+
+    function showDatabaseError(message) {
+      lastDatabaseError = message || 'Database SQLite belum bisa dibaca. Periksa instalasi dependency dan izin folder aplikasi.';
+      const dbStatus = document.getElementById('databaseStatus');
+      if (dbStatus) dbStatus.innerHTML = `<b>Database:</b> SQLite belum siap. Data sementara memakai localStorage.<br><span class="muted">${escapeHtml(lastDatabaseError)}</span>`;
+    }
+
+    function getDatabaseStatusText() {
+      if (hasSQLiteDatabase) {
+        const info = window.desktopApp.getDatabaseInfo ? window.desktopApp.getDatabaseInfo() : null;
+        if (lastDatabaseError) {
+          return `<b>Database:</b> SQLite belum siap. Data sementara memakai localStorage.<br><span class="muted">${escapeHtml(lastDatabaseError)}</span>`;
+        }
+        if (info && info.configured) {
+          const dbPath = info.path || (window.desktopApp.getDatabasePath ? window.desktopApp.getDatabasePath() : '');
+          return `<b>Database:</b> SQLite aktif. Data diagnosa, gejala, relasi, hasil, dan riwayat konsultasi tersimpan lokal/offline.${dbPath ? `<br><span class="muted">File: ${escapeHtml(dbPath)}</span>` : ''}`;
+        }
+        return '<b>Database:</b> SQLite belum siap.';
+      }
+      return '<b>Database:</b> Mode fallback localStorage. Jalankan melalui Electron agar SQLite aktif.';
+    }
+
+    function showDatabaseLocation() {
+      if (window.desktopApp && window.desktopApp.showDatabasePath) {
+        window.desktopApp.showDatabasePath();
+        return;
+      }
+      alert('Lokasi database hanya tersedia saat aplikasi dijalankan melalui Electron.');
+    }
+
+    function showPage(id, btn) {
+      document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      render();
+    }
+
+    function render() {
+      document.getElementById('countDiagnosa').textContent = app.diagnosa.length;
+      document.getElementById('countGejala').textContent = app.gejala.length;
+      document.getElementById('countRelasi').textContent = app.relasi.length;
+      const countHistory = document.getElementById('countHistory');
+      if (countHistory) countHistory.textContent = app.history.length;
+      const dbStatus = document.getElementById('databaseStatus');
+      if (dbStatus) dbStatus.innerHTML = getDatabaseStatusText();
+      renderDiagnosa();
+      renderGejala();
+      renderRelasi();
+      renderRuleFolders();
+      renderSelects();
+      renderAnswers();
+      renderHistory();
+      showQuestion();
+    }
+
+    function renderDiagnosa() {
+      document.getElementById('diagnosaRows').innerHTML = app.diagnosa.map(d => `
+        <tr><td>${d.kode}</td><td>${d.nama}</td><td>${d.solusi}</td>
+        <td><button class="primary" onclick="editDiagnosa('${d.kode}')">Edit</button><button class="danger" onclick="deleteDiagnosa('${d.kode}')">Hapus</button></td></tr>
+      `).join('');
+    }
+
+    function renderGejala() {
+      document.getElementById('gejalaRows').innerHTML = app.gejala.map(g => `
+        <tr><td>${g.kode}</td><td>${g.nama}</td><td>${g.keterangan || ''}</td>
+        <td><button class="primary" onclick="editGejala('${g.kode}')">Edit</button><button class="danger" onclick="deleteGejala('${g.kode}')">Hapus</button></td></tr>
+      `).join('');
+    }
+
+    function renderRelasi() {
+      const rows = document.getElementById('relasiRows');
+      if (!rows) return;
+      rows.innerHTML = app.relasi.map((r, i) => {
+        const d = app.diagnosa.find(x => x.kode === r.kode_diagnosa);
+        const g = app.gejala.find(x => x.kode === r.kode_gejala);
+        return `<tr><td>${i + 1}</td><td>[${r.kode_diagnosa}] ${d ? d.nama : '-'}</td><td>[${r.kode_gejala}] ${g ? g.nama : '-'}</td><td>${r.cf}</td><td><button class="danger" onclick="deleteRelasi(${r.id})">Hapus</button></td></tr>`;
+      }).join('');
+    }
+
+
+    function escapeHtml(text) {
+      return String(text ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function getRuleRelations(diagnosaKode) {
+      return app.relasi
+        .filter(r => r.kode_diagnosa === diagnosaKode)
+        .map(r => ({
+          ...r,
+          gejala: app.gejala.find(g => g.kode === r.kode_gejala)
+        }))
+        .filter(r => r.gejala)
+        .sort((a, b) => Number(b.cf) - Number(a.cf));
+    }
+
+    function renderRuleFolders() {
+      const box = document.getElementById('ruleFolders');
+      if (!box) return;
+
+      if (!app.diagnosa.length) {
+        box.innerHTML = '<div class="rule-empty">Belum ada data diagnosa.</div>';
+        return;
+      }
+
+      box.innerHTML = app.diagnosa.map((d, idx) => {
+        const rel = getRuleRelations(d.kode);
+        if (!rel.length) {
+          return `
+            <details class="rule-folder">
+              <summary><span><b>[${escapeHtml(d.kode)}] ${escapeHtml(d.nama)}</b></span><span class="rule-count">0 gejala</span></summary>
+              <div class="rule-body"><div class="rule-empty">Belum ada relasi gejala untuk diagnosa ini.</div></div>
+            </details>`;
+        }
+
+        const first = rel[0];
+        const nodes = rel.map((r, i) => `
+          <div class="rule-node ${i === 0 ? '' : 'and'}">
+            <button class="mini-danger" onclick="deleteRelasi(${Number(r.id)})">Hapus</button>
+            <b>${i === 0 ? 'IF' : 'AND'} [${escapeHtml(r.kode_gejala)}] ${escapeHtml(r.gejala.nama)}</b>
+            <small>CF ${Number(r.cf).toFixed(1)} - ${escapeHtml(r.gejala.keterangan || 'Gejala pendukung')}</small>
+          </div>
+        `).join('') + `
+          <div class="rule-node then">
+            <b>THEN [${escapeHtml(d.kode)}] ${escapeHtml(d.nama)}</b>
+            <small>Akar permasalahan: ${escapeHtml(d.solusi || '-')}</small>
+          </div>
+        `;
+
+        const ifThen = `IF ${rel.map(r => `[${escapeHtml(r.kode_gejala)}] ${escapeHtml(r.gejala.nama)}`).join(' AND ')} THEN [${escapeHtml(d.kode)}] ${escapeHtml(d.nama)}`;
+        const openAttr = idx < 2 ? ' open' : '';
+
+        return `
+          <details class="rule-folder"${openAttr}>
+            <summary>
+              <span><b>[${escapeHtml(d.kode)}] ${escapeHtml(d.nama)}</b></span>
+              <span class="rule-count">${rel.length} gejala</span>
+            </summary>
+            <div class="rule-body">
+              <div class="rule-info"><b>Gejala pembuka:</b> [${escapeHtml(first.kode_gejala)}] ${escapeHtml(first.gejala.nama)}.</div>
+              <div class="rule-tree">${nodes}</div>
+              <p class="muted"><b>Format rule:</b> ${ifThen}</p>
+            </div>
+          </details>
+        `;
+      }).join('');
+    }
+
+    function renderSelects() {
+      document.getElementById('rDiagnosa').innerHTML = app.diagnosa.map(d => `<option value="${d.kode}">[${d.kode}] ${d.nama}</option>`).join('');
+      document.getElementById('rGejala').innerHTML = app.gejala.map(g => `<option value="${g.kode}">[${g.kode}] ${g.nama}</option>`).join('');
+    }
+
+    async function saveDiagnosa(e) {
+      e.preventDefault();
+      const item = {
+        kode: dKode.value.trim().toUpperCase(),
+        nama: dNama.value.trim(),
+        solusi: dSolusi.value.trim()
+      };
+      const idx = app.diagnosa.findIndex(d => d.kode === item.kode);
+      if (idx >= 0) app.diagnosa[idx] = item; else app.diagnosa.push(item);
+      await saveData(); clearDiagnosaForm(); render();
+    }
+
+    function editDiagnosa(kode) {
+      const d = app.diagnosa.find(x => x.kode === kode);
+      dKode.value = d.kode; dNama.value = d.nama; dSolusi.value = d.solusi;
+    }
+
+    async function deleteDiagnosa(kode) {
+      if (!confirm('Hapus diagnosa ini? Relasi terkait juga ikut terhapus.')) return;
+      app.diagnosa = app.diagnosa.filter(d => d.kode !== kode);
+      app.relasi = app.relasi.filter(r => r.kode_diagnosa !== kode);
+      await saveData(); render();
+    }
+
+    function clearDiagnosaForm() {
+      dKode.value = ''; dNama.value = ''; dSolusi.value = '';
+    }
+
+    async function saveGejala(e) {
+      e.preventDefault();
+      const item = {
+        kode: gKode.value.trim().toUpperCase(),
+        nama: gNama.value.trim(),
+        keterangan: gKet.value.trim()
+      };
+      const idx = app.gejala.findIndex(g => g.kode === item.kode);
+      if (idx >= 0) app.gejala[idx] = item; else app.gejala.push(item);
+      await saveData(); clearGejalaForm(); resetConsult(); render();
+    }
+
+    function editGejala(kode) {
+      const g = app.gejala.find(x => x.kode === kode);
+      gKode.value = g.kode; gNama.value = g.nama; gKet.value = g.keterangan || '';
+    }
+
+    async function deleteGejala(kode) {
+      if (!confirm('Hapus gejala ini? Relasi terkait juga ikut terhapus.')) return;
+      app.gejala = app.gejala.filter(g => g.kode !== kode);
+      app.relasi = app.relasi.filter(r => r.kode_gejala !== kode);
+      await saveData(); resetConsult(); render();
+    }
+
+    function clearGejalaForm() {
+      gKode.value = ''; gNama.value = ''; gKet.value = '';
+    }
+
+    async function saveRelasi(e) {
+      e.preventDefault();
+      const item = {
+        id: Date.now(),
+        kode_diagnosa: rDiagnosa.value,
+        kode_gejala: rGejala.value,
+        cf: Number(rCf.value)
+      };
+      if (item.cf < 0 || item.cf > 1) return alert('Nilai CF harus 0 sampai 1.');
+      const idx = app.relasi.findIndex(r => r.kode_diagnosa === item.kode_diagnosa && r.kode_gejala === item.kode_gejala);
+      if (idx >= 0) app.relasi[idx] = { ...app.relasi[idx], cf: item.cf }; else app.relasi.push(item);
+      rCf.value = '';
+      await saveData(); render();
+    }
+
+    async function deleteRelasi(id) {
+      app.relasi = app.relasi.filter(r => r.id !== id);
+      await saveData(); render();
+    }
+
+    function getAnsweredCodes() {
+      return new Set(answers.map(a => a.kode));
+    }
+
+    function getYesCodes() {
+      return answers.filter(a => a.jawaban).map(a => a.kode);
+    }
+
+    function getActiveDiagnosis() {
+      return app.diagnosa.find(d => d.kode === activeDiagnosisKode) || null;
+    }
+
+    function getActiveRuleRelations() {
+      if (!activeDiagnosisKode) return [];
+      return getRuleRelations(activeDiagnosisKode);
+    }
+
+    function getPendingRelationsInActiveFolder() {
+      const answered = getAnsweredCodes();
+      return getActiveRuleRelations().filter(r => !answered.has(r.kode_gejala));
+    }
+
+    function chooseDiagnosisFolderByGejala(kodeGejala) {
+      const related = getDiagnosesByGejala(kodeGejala);
+      if (!related.length) return null;
+
+      // Prioritas pertama adalah folder yang menjadikan gejala ini sebagai gejala pembuka.
+      // Jika tidak ada, sistem mengambil folder dengan nilai CF paling kuat.
+      return related[0];
+    }
+
+    function scoreDiagnoses() {
+      const yes = getYesCodes();
+      const result = app.diagnosa.map(d => {
+        const rel = app.relasi.filter(r => r.kode_diagnosa === d.kode);
+        const match = rel.filter(r => yes.includes(r.kode_gejala));
+        const max = rel.reduce((s, r) => s + Number(r.cf), 0);
+        const score = match.reduce((s, r) => s + Number(r.cf), 0);
+        return {
+          ...d,
+          relasi: rel,
+          matchCount: match.length,
+          persen: max ? score / max * 100 : 0,
+          isActiveFolder: d.kode === activeDiagnosisKode
+        };
+      }).filter(d => d.persen > 0 || d.kode === activeDiagnosisKode);
+
+      return result.sort((a, b) => {
+        if (a.isActiveFolder !== b.isActiveFolder) return a.isActiveFolder ? -1 : 1;
+        return b.persen - a.persen;
+      });
+    }
+
+    function getCandidateDiagnoses() {
+      const scored = scoreDiagnoses();
+      if (scored.length) return scored;
+
+      return app.diagnosa.map(d => ({
+        ...d,
+        relasi: app.relasi.filter(r => r.kode_diagnosa === d.kode),
+        matchCount: 0,
+        persen: 0
+      }));
+    }
+
+    function findGejala(kode) {
+      return app.gejala.find(g => g.kode === kode);
+    }
+
+    function getOpeningQuestionCodes() {
+      const opening = app.diagnosa
+        .map(d => getRuleRelations(d.kode)[0]?.kode_gejala)
+        .filter(Boolean);
+
+      // rootQuestionOrder tetap dipakai sebagai urutan utama agar pertanyaan pembuka rapi.
+      // Kode pembuka dari relasi tambahan tetap ikut muncul setelah urutan bawaan.
+      return [...new Set([...rootQuestionOrder, ...opening])];
+    }
+
+    function getNextQuestion() {
+      const answered = getAnsweredCodes();
+
+      // Kalau folder diagnosa sudah terkunci, konsultasi hanya menyelesaikan gejala lanjutan
+      // yang ada pada folder itu. Sistem tidak pindah ke folder lain.
+      if (activeDiagnosisKode) {
+        const nextRel = getPendingRelationsInActiveFolder()[0];
+        return nextRel ? findGejala(nextRel.kode_gejala) : null;
+      }
+
+      // Sebelum ada jawaban Ya, sistem hanya mencari gejala pembuka untuk menentukan folder.
+      for (const kode of getOpeningQuestionCodes()) {
+        if (!answered.has(kode)) {
+          const root = findGejala(kode);
+          if (root) return root;
+        }
+      }
+
+      return null;
+    }
+
+    function getDiagnosesByGejala(kodeGejala) {
+      return app.diagnosa
+        .map(d => ({
+          ...d,
+          relasi: getRuleRelations(d.kode),
+          isOpening: getRuleRelations(d.kode)[0]?.kode_gejala === kodeGejala
+        }))
+        .filter(d => d.relasi.some(r => r.kode_gejala === kodeGejala))
+        .sort((a, b) => Number(b.isOpening) - Number(a.isOpening) || Number(b.relasi.find(r => r.kode_gejala === kodeGejala)?.cf || 0) - Number(a.relasi.find(r => r.kode_gejala === kodeGejala)?.cf || 0));
+    }
+
+    function buildRuleLine(d) {
+      const rel = getRuleRelations(d.kode);
+      if (!rel.length) return '';
+      return `IF ${rel.map(r => `[${escapeHtml(r.kode_gejala)}] ${escapeHtml(r.gejala.nama)}`).join(' AND ')} THEN [${escapeHtml(d.kode)}] ${escapeHtml(d.nama)}`;
+    }
+
+    function buildConsultRulePath(gejala) {
+      if (!gejala) return '';
+      const yes = getYesCodes();
+      const active = getActiveDiagnosis();
+
+      if (!active) {
+        const related = getDiagnosesByGejala(gejala.kode);
+        if (!related.length) {
+          return '<b>Jalur belum tersedia.</b><br>Gejala ini belum terhubung dengan folder diagnosa pada Data Relasi.';
+        }
+        const list = related.slice(0, 3).map(d => {
+          const rel = d.relasi.find(r => r.kode_gejala === gejala.kode);
+          const label = d.isOpening ? 'folder utama' : 'folder terkait';
+          return `<li>[${escapeHtml(d.kode)}] ${escapeHtml(d.nama)} <span class="muted">(${label}, CF ${Number(rel?.cf || 0).toFixed(1)})</span></li>`;
+        }).join('');
+        const first = related[0];
+        return `
+          <b>Jika dijawab Ya, sistem mengunci folder/jalur diagnosa ini:</b>
+          <ul>${list}</ul>
+          <div class="rule-line"><b>Rule pembuka:</b> IF [${escapeHtml(gejala.kode)}] ${escapeHtml(gejala.nama)} THEN [${escapeHtml(first.kode)}] ${escapeHtml(first.nama)}</div>
+        `;
+      }
+
+      const rel = getActiveRuleRelations();
+      const nomor = rel.findIndex(r => r.kode_gejala === gejala.kode) + 1;
+      const total = rel.length;
+      const answeredInFolder = rel.filter(r => getAnsweredCodes().has(r.kode_gejala)).length;
+
+      return `
+        <b>Folder/jalur aktif:</b> [${escapeHtml(active.kode)}] ${escapeHtml(active.nama)}.<br>
+        Sistem sudah masuk ke folder ini, jadi pertanyaan berikutnya hanya gejala lanjutan yang ada di folder tersebut sampai selesai.
+        <div class="rule-line"><b>Progress folder:</b> ${answeredInFolder} dari ${total} gejala sudah dijawab. Pertanyaan ini gejala ke-${nomor || answeredInFolder + 1} dari ${total}.</div>
+        <div class="rule-line"><b>Rule aktif:</b> ${buildRuleLine(active)}</div>
+      `;
+    }
+
+    function getPathHint() {
+      const active = getActiveDiagnosis();
+      if (active) {
+        const pending = getPendingRelationsInActiveFolder().length;
+        return `Folder aktif: [${active.kode}] ${active.nama}. Gejala lanjutan diselesaikan pada folder ini. Sisa pertanyaan: ${pending}.`;
+      }
+      if (!answers.length) {
+        return 'Pertanyaan awal dipilih dari gejala utama untuk membuka jalur permasalahan.';
+      }
+      return 'Belum ada jawaban Ya, sistem masih mencari folder/jalur permasalahan utama.';
+    }
+
+    function showQuestion() {
+      const startBox = document.getElementById('consultStartBox');
+      const questionBox = document.getElementById('consultQuestionBox');
+      const nameTag = document.getElementById('consultNameTag');
+      const yesButton = document.getElementById('yesBtn');
+      const noButton = document.getElementById('noBtn');
+      const finishButton = document.getElementById('finishBtn');
+      const rulePath = document.getElementById('qRulePath');
+
+      if (!consultationStarted) {
+        if (startBox) startBox.style.display = 'block';
+        if (questionBox) questionBox.style.display = 'none';
+        currentQuestion = null;
+        return;
+      }
+
+      if (startBox) startBox.style.display = 'none';
+      if (questionBox) questionBox.style.display = 'block';
+      if (nameTag) nameTag.innerHTML = `<b>Nama:</b> ${escapeHtml(currentUserName || '-')}`;
+
+      currentQuestion = getNextQuestion();
+      if (!currentQuestion) {
+        qCode.textContent = 'Selesai';
+        qText.textContent = activeDiagnosisKode
+          ? 'Semua gejala lanjutan pada folder aktif sudah selesai. Sistem membuka hasil analisa.'
+          : 'Tidak ada jalur gejala yang dipilih. Silakan mulai ulang konsultasi.';
+        qHint.textContent = getPathHint();
+        if (rulePath) rulePath.style.display = 'none';
+        yesButton.style.display = 'none';
+        noButton.style.display = 'none';
+        finishButton.style.display = 'none';
+        if (activeDiagnosisKode && !consultationFinished) setTimeout(finishConsult, 300);
+        return;
+      }
+      qCode.textContent = currentQuestion.kode;
+      qText.textContent = `Apakah ${currentQuestion.nama.toLowerCase()}?`;
+      qHint.textContent = getPathHint();
+      if (rulePath) {
+        rulePath.style.display = 'none';
+        rulePath.innerHTML = '';
+      }
+      yesButton.style.display = 'inline-block';
+      noButton.style.display = 'inline-block';
+      finishButton.style.display = 'inline-block';
+    }
+
+    function startConsult() {
+      const input = document.getElementById('consultUserName');
+      const name = input ? input.value.trim() : '';
+      if (!name) {
+        alert('Isi nama pengguna/pelanggan terlebih dahulu.');
+        if (input) input.focus();
+        return;
+      }
+      currentUserName = name;
+      consultationStarted = true;
+      currentQuestion = null;
+      answers = [];
+      lastResult = [];
+      activeDiagnosisKode = null;
+      consultationFinished = false;
+      render();
+    }
+
+    function ensureConsultationStarted() {
+      if (consultationStarted) return true;
+      alert('Isi nama pengguna/pelanggan lalu klik Mulai Konsultasi terlebih dahulu.');
+      const input = document.getElementById('consultUserName');
+      if (input) input.focus();
+      return false;
+    }
+
+    function answer(value) {
+      if (!ensureConsultationStarted()) return;
+      if (!currentQuestion) return;
+      answers.push({ kode: currentQuestion.kode, nama: currentQuestion.nama, jawaban: value });
+
+      // Jawaban Ya pada gejala pembuka mengunci folder diagnosa.
+      // Setelah terkunci, sistem menyelesaikan semua gejala lanjutan dalam folder itu saja.
+      if (value && !activeDiagnosisKode) {
+        const selected = chooseDiagnosisFolderByGejala(currentQuestion.kode);
+        if (selected) activeDiagnosisKode = selected.kode;
+      }
+
+      if (!getNextQuestion()) {
+        finishConsult();
+        return;
+      }
+      render();
+    }
+
+    function renderAnswers() {
+      document.getElementById('answerRows').innerHTML = answers.map((a, i) => `
+        <tr><td>${i + 1}</td><td>[${a.kode}] ${a.nama}</td><td>${a.jawaban ? 'Ya' : 'Tidak'}</td></tr>
+      `).join('');
+    }
+
+    function manualFinishConsult() {
+      if (!ensureConsultationStarted()) return;
+      if (!answers.length) {
+        alert('Jawab minimal satu gejala terlebih dahulu.');
+        return;
+      }
+      if (activeDiagnosisKode && getPendingRelationsInActiveFolder().length > 0) {
+        alert('Selesaikan gejala lanjutan pada folder aktif terlebih dahulu.');
+        return;
+      }
+      finishConsult();
+    }
+
+    async function finishConsult() {
+      if (!ensureConsultationStarted()) return;
+      if (consultationFinished && lastResult.length) {
+        document.querySelector('nav button[onclick*="hasil"]').click();
+        return;
+      }
+      consultationFinished = true;
+      lastResult = scoreDiagnoses();
+
+      renderResult();
+      if (lastResult[0]) {
+        app.history.unshift({
+          namaPengguna: currentUserName || '-',
+          waktu: new Date().toISOString(),
+          diagnosa: `[${lastResult[0].kode}] ${lastResult[0].nama}`,
+          persen: lastResult[0].persen,
+          hasil: lastResult.map(d => ({
+            kode: d.kode,
+            nama: d.nama,
+            solusi: d.solusi,
+            persen: d.persen
+          })),
+          gejalaYa: answers
+            .filter(a => a.jawaban)
+            .map(a => ({ kode: a.kode, nama: a.nama })),
+          semuaJawaban: answers.map(a => ({
+            kode: a.kode,
+            nama: a.nama,
+            jawaban: a.jawaban
+          })),
+          metode: 'Forward Chaining berbasis Decision Tree dan aturan IF-THEN'
+        });
+        app.history = app.history.slice(0, 30);
+        await saveData();
+      }
+      document.querySelector('nav button[onclick*="hasil"]').click();
+    }
+
+    function renderResult() {
+      if (!lastResult.length) {
+        resultBox.innerHTML = 'Tidak ada hasil yang cocok. Coba pilih gejala lain atau tambah relasi.';
+        return;
+      }
+      const nameInfo = currentUserName ? `<p class="status"><b>Nama Pengguna:</b> ${escapeHtml(currentUserName)}</p>` : '';
+      resultBox.innerHTML = nameInfo + buildResultHtml(lastResult, answers.filter(a => a.jawaban));
+    }
+
+    function buildResultHtml(result, gejalaYa = [], title = 'Diagnosa Utama') {
+      if (!result.length) return 'Tidak ada hasil yang cocok.';
+      const top = result[0];
+      const gejalaList = gejalaYa.length
+        ? `<h3>Gejala yang Dipilih Ya</h3><ul>${gejalaYa.map(g => `<li>[${g.kode}] ${g.nama}</li>`).join('')}</ul>`
+        : '';
+
+      return `
+        <h3>${title}</h3>
+        <p class="status"><b>Metode:</b> Forward Chaining berbasis Decision Tree. Sistem mengunci folder diagnosa dari jawaban Ya pada gejala pembuka, lalu menyelesaikan gejala lanjutan di folder tersebut sampai hasil ditemukan.</p>
+        <p><strong>[${top.kode}] ${top.nama}</strong> - ${Number(top.persen).toFixed(1)}%</p>
+        <p>${top.solusi || '-'}</p>
+        <h3>Kemungkinan Lain</h3>
+        <ol>${result.map(d => `<li>[${d.kode}] ${d.nama} - ${Number(d.persen).toFixed(1)}%</li>`).join('')}</ol>
+        ${gejalaList}
+      `;
+    }
+
+    function viewHistory(index) {
+      const item = app.history[index];
+      if (!item) return;
+      const detailBox = document.getElementById('historyDetailBox');
+      const targetBox = detailBox || resultBox;
+
+      if (!item.hasil || !item.hasil.length) {
+        targetBox.innerHTML = `
+          <h3>Detail Riwayat Konsultasi</h3>
+          <p><b>Nama:</b> ${escapeHtml(formatHistoryName(item))}</p>
+          <p><b>Waktu:</b> ${formatHistoryTime(item.waktu)}</p>
+          <p><strong>${item.diagnosa}</strong> - ${Number(item.persen).toFixed(1)}%</p>
+          <p class="muted">Riwayat ini dibuat sebelum fitur detail ditambahkan, jadi data kemungkinan lain dan gejala tidak tersimpan.</p>
+        `;
+        return;
+      }
+
+      targetBox.innerHTML = `
+        <p class="status"><b>Nama Pengguna:</b> ${escapeHtml(formatHistoryName(item))}<br><b>Waktu konsultasi:</b> ${formatHistoryTime(item.waktu)}</p>
+        ${buildResultHtml(item.hasil, item.gejalaYa || [], 'Detail Riwayat Konsultasi')}
+      `;
+    }
+
+    async function deleteHistory(index) {
+      if (!confirm('Hapus riwayat konsultasi ini?')) return;
+      app.history.splice(index, 1);
+      await saveData();
+      renderHistory();
+      const detailBox = document.getElementById('historyDetailBox');
+      if (detailBox) detailBox.innerHTML = 'Riwayat berhasil dihapus.';
+    }
+
+    function resetConsult() {
+      currentQuestion = null;
+      answers = [];
+      lastResult = [];
+      activeDiagnosisKode = null;
+      currentUserName = '';
+      consultationStarted = false;
+      consultationFinished = false;
+      const input = document.getElementById('consultUserName');
+      if (input) input.value = '';
+      render();
+    }
+
+    function formatHistoryName(item) {
+      if (!item) return '-';
+      if (typeof item === 'string') return item || '-';
+      return item.namaPengguna || item.nama_pengguna || item.nama || '-';
+    }
+
+    function parseHistoryDate(waktu) {
+      if (!waktu) return null;
+      if (waktu instanceof Date) return Number.isNaN(waktu.getTime()) ? null : waktu;
+
+      const text = String(waktu).trim();
+      const direct = new Date(text);
+      if (!Number.isNaN(direct.getTime())) return direct;
+
+      const match = text.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})(?:,?\s+)?(?:(\d{1,2})[.:](\d{1,2})(?:[.:](\d{1,2}))?)?/);
+      if (match) {
+        let year = Number(match[3]);
+        if (year < 100) year += 2000;
+        return new Date(
+          year,
+          Number(match[2]) - 1,
+          Number(match[1]),
+          Number(match[4] || 0),
+          Number(match[5] || 0),
+          Number(match[6] || 0)
+        );
+      }
+      return null;
+    }
+
+    function padDateNumber(value) {
+      return String(value).padStart(2, '0');
+    }
+
+    function toDateInputValue(date) {
+      return `${date.getFullYear()}-${padDateNumber(date.getMonth() + 1)}-${padDateNumber(date.getDate())}`;
+    }
+
+    function formatHistoryTime(waktu) {
+      const date = parseHistoryDate(waktu);
+      if (!date) return waktu || '-';
+      return date.toLocaleString('id-ID', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function setHistoryFilter(mode) {
+      historyFilterMode = mode || 'all';
+      if (historyFilterMode !== 'date') {
+        historyFilterDate = '';
+        const input = document.getElementById('historyDateInput');
+        if (input) input.value = '';
+      }
+      renderHistory();
+    }
+
+    function setHistoryDate(value) {
+      historyFilterDate = value || '';
+      historyFilterMode = historyFilterDate ? 'date' : 'all';
+      renderHistory();
+    }
+
+    function getFilteredHistoryItems() {
+      const today = new Date();
+      const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      const tomorrowStart = new Date(todayStart);
+      tomorrowStart.setDate(tomorrowStart.getDate() + 1);
+      const sevenDaysStart = new Date(todayStart);
+      sevenDaysStart.setDate(sevenDaysStart.getDate() - 6);
+
+      return app.history
+        .map((item, index) => ({ item, index, date: parseHistoryDate(item.waktu) }))
+        .filter(({ date }) => {
+          if (historyFilterMode === 'today') return date && date >= todayStart && date < tomorrowStart;
+          if (historyFilterMode === '7days') return date && date >= sevenDaysStart && date < tomorrowStart;
+          if (historyFilterMode === 'date') return date && historyFilterDate && toDateInputValue(date) === historyFilterDate;
+          return true;
+        });
+    }
+
+    function getHistoryFilterLabel(filteredCount) {
+      const total = app.history.length;
+      if (historyFilterMode === 'today') return `Menampilkan ${filteredCount} dari ${total} riwayat untuk hari ini.`;
+      if (historyFilterMode === '7days') return `Menampilkan ${filteredCount} dari ${total} riwayat untuk 7 hari terakhir.`;
+      if (historyFilterMode === 'date') {
+        const labelDate = historyFilterDate ? historyFilterDate.split('-').reverse().join('/') : '-';
+        return `Menampilkan ${filteredCount} dari ${total} riwayat pada tanggal ${labelDate}.`;
+      }
+      return `Menampilkan semua riwayat konsultasi. Total: ${total}.`;
+    }
+
+    function updateHistoryFilterUI(filteredCount) {
+      const buttonMap = {
+        all: 'historyAllBtn',
+        today: 'historyTodayBtn',
+        '7days': 'history7DaysBtn'
+      };
+      Object.entries(buttonMap).forEach(([mode, id]) => {
+        const button = document.getElementById(id);
+        if (button) button.classList.toggle('history-active', historyFilterMode === mode);
+      });
+      const input = document.getElementById('historyDateInput');
+      if (input && historyFilterMode === 'date' && input.value !== historyFilterDate) input.value = historyFilterDate;
+      const info = document.getElementById('historyFilterInfo');
+      if (info) info.textContent = getHistoryFilterLabel(filteredCount);
+    }
+
+    function renderHistory() {
+      const rows = document.getElementById('historyRows');
+      if (!rows) return;
+
+      const filteredHistory = getFilteredHistoryItems();
+      updateHistoryFilterUI(filteredHistory.length);
+
+      if (!app.history.length) {
+        rows.innerHTML = '<tr><td colspan="7">Belum ada riwayat konsultasi.</td></tr>';
+        return;
+      }
+      if (!filteredHistory.length) {
+        rows.innerHTML = '<tr><td colspan="7">Tidak ada riwayat konsultasi pada filter yang dipilih.</td></tr>';
+        return;
+      }
+
+      rows.innerHTML = filteredHistory.map(({ item: h, index }, i) => {
+        const gejalaCount = Array.isArray(h.gejalaYa) ? h.gejalaYa.length : 0;
+        return `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${escapeHtml(formatHistoryName(h))}</td>
+            <td>${formatHistoryTime(h.waktu)}</td>
+            <td>${escapeHtml(h.diagnosa || '-')}</td>
+            <td>${Number(h.persen).toFixed(1)}%</td>
+            <td>${gejalaCount} gejala</td>
+            <td>
+              <button class="primary" onclick="viewHistory(${index})">Lihat Detail</button>
+              <button class="danger" onclick="deleteHistory(${index})">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
